@@ -6,9 +6,10 @@ interface CalendarGridProps {
   rangeStart: CalendarDay | null;
   rangeEnd: CalendarDay | null;
   onDayClick: (day: CalendarDay) => void;
+  hasRangeNote?: (day: CalendarDay) => boolean;
 }
 
-const CalendarGrid = ({ days, rangeStart, rangeEnd, onDayClick }: CalendarGridProps) => {
+const CalendarGrid = ({ days, rangeStart, rangeEnd, onDayClick, hasRangeNote }: CalendarGridProps) => {
   const getDateClasses = (day: CalendarDay) => {
     const base = "relative flex items-center justify-center h-10 w-full text-sm cursor-pointer transition-all duration-200 rounded-lg font-medium";
 
@@ -65,6 +66,9 @@ const CalendarGrid = ({ days, rangeStart, rangeEnd, onDayClick }: CalendarGridPr
               {day.date}
               {day.isToday && (
                 <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[hsl(var(--calendar-today))] shadow-lg" />
+              )}
+              {hasRangeNote && hasRangeNote(day) && (
+                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-blue-500 shadow-md" title="Has range note" />
               )}
               {day.holiday && day.isCurrentMonth && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive animate-pulse shadow-md" />

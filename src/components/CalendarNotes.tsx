@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { MONTH_NAMES } from "@/lib/calendar-utils";
+import { CalendarDay } from "@/lib/calendar-utils";
+import { Button } from "@/components/ui/button";
 
 interface CalendarNotesProps {
   month: number;
@@ -6,9 +9,24 @@ interface CalendarNotesProps {
   note: string;
   onNoteChange: (text: string) => void;
   rangeSummary?: string;
+  rangeStart?: CalendarDay | null;
+  rangeEnd?: CalendarDay | null;
+  onSaveRangeNote?: (text: string) => void;
 }
 
-const CalendarNotes = ({ month, note, onNoteChange, rangeSummary }: CalendarNotesProps) => {
+const CalendarNotes = ({ month, note, onNoteChange, rangeSummary, rangeStart, rangeEnd, onSaveRangeNote }: CalendarNotesProps) => {
+  const [rangeNoteText, setRangeNoteText] = useState("");
+  const [showRangeNoteForm, setShowRangeNoteForm] = useState(false);
+
+  const handleSaveRangeNote = () => {
+    if (rangeNoteText.trim() && onSaveRangeNote) {
+      onSaveRangeNote(rangeNoteText);
+      setRangeNoteText("");
+      setShowRangeNoteForm(false);
+    }
+  };
+  const hasRangeSelected = rangeStart && rangeEnd;
+
   return (
     <div className="w-full md:w-48 lg:w-56 flex flex-col">
       <div className="flex items-center gap-2 mb-4">
@@ -21,6 +39,49 @@ const CalendarNotes = ({ month, note, onNoteChange, rangeSummary }: CalendarNote
       {rangeSummary && (
         <div className="mb-4 px-3 py-2 rounded-lg bg-gradient-to-r from-primary/15 to-primary/5 text-xs text-primary font-semibold backdrop-blur border border-primary/20 shadow-sm">
           📍 {rangeSummary}
+        </div>
+      )}
+
+      {hasRangeSelected && !showRangeNoteForm && (
+        <Button
+          onClick={() => setShowRangeNoteForm(true)}
+          size="sm"
+          variant="outline"
+          className="mb-4 w-full text-xs h-8"
+        >
+          Add Range Note
+        </Button>
+      )}
+
+      {showRangeNoteForm && hasRangeSelected && (
+        <div className="mb-4 flex flex-col gap-2 p-3 rounded-lg border border-primary/30 bg-primary/5">
+          <textarea
+            value={rangeNoteText}
+            onChange={(e) => setRangeNoteText(e.target.value)}
+            placeholder="Add a note for this date range..."
+            className="w-full min-h-[80px] resize-none bg-transparent text-xs text-foreground placeholder:text-muted-foreground/50 focus:outline-none rounded p-2 border border-primary/20 focus:border-primary/50"
+          />
+          <div className="flex gap-2">
+            <Button
+              onClick={handleSaveRangeNote}
+              size="sm"
+              className="text-xs h-7 flex-1"
+              disabled={!rangeNoteText.trim()}
+            >
+              Save Range Note
+            </Button>
+            <Button
+              onClick={() => {
+                setShowRangeNoteForm(false);
+                setRangeNoteText("");
+              }}
+              size="sm"
+              variant="ghost"
+              className="text-xs h-7"
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       )}
 

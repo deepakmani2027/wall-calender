@@ -25,7 +25,7 @@ const WallCalendar = () => {
   const [flipDirection, setFlipDirection] = useState<'forward' | 'backward' | null>(null);
 
   const { isDark, toggle: toggleDark } = useDarkMode();
-  const { currentNote, setNote } = useCalendarNotes(year, month);
+  const { currentNote, setNote, saveRangeNote, hasRangeNoteOnDay } = useCalendarNotes(year, month);
 
   // Calculate next month
   const nextMonth = month === 11 ? 0 : month + 1;
@@ -94,6 +94,15 @@ const WallCalendar = () => {
     }
   };
 
+  const handleSaveRangeNote = (text: string) => {
+    if (rangeStart && rangeEnd) {
+      saveRangeNote(rangeStart, rangeEnd, text);
+      // Reset range selection after saving
+      setRangeStart(null);
+      setRangeEnd(null);
+    }
+  };
+
   const rangeSummary = useMemo(() => {
     if (!rangeStart) return undefined;
     if (!rangeEnd) return `Start: ${formatDate(rangeStart)}`;
@@ -113,6 +122,9 @@ const WallCalendar = () => {
             note={currentNote}
             onNoteChange={setNote}
             rangeSummary={rangeSummary}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            onSaveRangeNote={handleSaveRangeNote}
           />
           <div className="hidden md:block w-px bg-border" />
           <CalendarGrid
@@ -120,6 +132,7 @@ const WallCalendar = () => {
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onDayClick={handleDayClick}
+            hasRangeNote={hasRangeNoteOnDay}
           />
         </div>
       </div>
