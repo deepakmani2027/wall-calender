@@ -61,8 +61,11 @@ const CalendarGrid = ({ days, rangeStart, rangeEnd, onDayClick, hasRangeNote, ha
             <button
               key={idx}
               className={`${getDateClasses(day)} active:scale-95 transition-all duration-200`}
-              onClick={() => day.isCurrentMonth && onDayClick(day)}
-              disabled={!day.isCurrentMonth}
+              onClick={() => {
+                if (day.isCurrentMonth) {
+                  onDayClick(day);
+                }
+              }}
             >
               {day.date}
               {day.isToday && (
