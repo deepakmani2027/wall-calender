@@ -25,7 +25,15 @@ const WallCalendar = () => {
   const [flipDirection, setFlipDirection] = useState<'forward' | 'backward' | null>(null);
 
   const { isDark, toggle: toggleDark } = useDarkMode();
-  const { currentNote, setNote, saveRangeNote, hasRangeNoteOnDay } = useCalendarNotes(year, month);
+  const { 
+    currentNote, 
+    setNote, 
+    saveRangeNote, 
+    hasRangeNoteOnDay,
+    saveSingleDateNote,
+    getSingleDateNote,
+    hasSingleDateNote
+  } = useCalendarNotes(year, month);
 
   // Calculate next month
   const nextMonth = month === 11 ? 0 : month + 1;
@@ -79,19 +87,32 @@ const WallCalendar = () => {
     
     soundManager.playClick();
     
-    if (!rangeStart || (rangeStart && rangeEnd)) {
+    // First click: set start date
+    if (!rangeStart) {
       setRangeStart(day);
       setRangeEnd(null);
-    } else {
-      const startTime = new Date(rangeStart.year, rangeStart.month, rangeStart.date).getTime();
-      const clickTime = new Date(day.year, day.month, day.date).getTime();
-      if (clickTime > startTime) {
-        setRangeEnd(day);
-      } else {
-        setRangeEnd(rangeStart);
-        setRangeStart(day);
-      }
+      return;
     }
+    
+    // Clicking the same day again: save as single date note
+    if (rangeStart && !rangeEnd && isSameDay(day, rangeStart)) {
+      // User clicked same date twice - treat as single date selection
+      return;
+    }
+    
+    // Second click: set end date (only if after start date)
+    const startTime = new Date(rangeStart.year, rangeStart.month, rangeStart.date).getTime();
+    const clickTime = new Date(day.year, day.month, day.date).getTime();
+    
+    if (clickTime > startTime) {
+      // Valid end date (after start date)
+      setRangeEnd(day);
+    } else if (clickTime < startTime) {
+      // Clicked before start date - restart with this as new start
+      setRangeStart(day);
+      setRangeEnd(null);
+    }
+    // If clickTime === startTime, do nothing (already handled above)
   };
 
   const handleSaveRangeNote = (text: string) => {
@@ -100,6 +121,14 @@ const WallCalendar = () => {
       // Reset range selection after saving
       setRangeStart(null);
       setRangeEnd(null);
+    }
+  };
+
+  const handleSaveSingleDateNote = (text: string) => {
+    if (rangeStart && !rangeEnd) {
+      saveSingleDateNote(rangeStart, text);
+      // Reset selection after saving
+      setRangeStart(null);
     }
   };
 
@@ -125,6 +154,7 @@ const WallCalendar = () => {
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
             onSaveRangeNote={handleSaveRangeNote}
+            onSaveSingleDateNote={handleSaveSingleDateNote}
           />
           <div className="hidden md:block w-px bg-border" />
           <CalendarGrid
@@ -133,6 +163,7 @@ const WallCalendar = () => {
             rangeEnd={rangeEnd}
             onDayClick={handleDayClick}
             hasRangeNote={hasRangeNoteOnDay}
+            hasSingleDateNote={hasSingleDateNote}
           />
         </div>
       </div>

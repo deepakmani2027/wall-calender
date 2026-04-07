@@ -3,6 +3,7 @@ import { CalendarDay } from "@/lib/calendar-utils";
 
 const STORAGE_KEY = "wall-calendar-notes";
 const RANGE_NOTES_KEY = "wall-calendar-range-notes";
+const SINGLE_DATE_NOTES_KEY = "wall-calendar-single-date-notes";
 
 interface NotesStore {
   [monthKey: string]: string;
@@ -15,8 +16,18 @@ export interface RangeNote {
   createdAt: number;
 }
 
+export interface SingleDateNote {
+  date: string;
+  text: string;
+  createdAt: number;
+}
+
 interface RangeNotesStore {
   [rangeKey: string]: RangeNote;
+}
+
+interface SingleDateNotesStore {
+  [dateKey: string]: SingleDateNote;
 }
 
 export function useCalendarNotes(year: number, month: number) {
@@ -38,6 +49,15 @@ export function useCalendarNotes(year: number, month: number) {
     }
   });
 
+  const [singleDateNotes, setSingleDateNotes] = useState<SingleDateNotesStore>(() => {
+    try {
+      const stored = localStorage.getItem(SINGLE_DATE_NOTES_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
   const monthKey = `${year}-${month}`;
   const currentNote = notes[monthKey] || "";
 
@@ -48,6 +68,10 @@ export function useCalendarNotes(year: number, month: number) {
   useEffect(() => {
     localStorage.setItem(RANGE_NOTES_KEY, JSON.stringify(rangeNotes));
   }, [rangeNotes]);
+
+  useEffect(() => {
+    localStorage.setItem(SINGLE_DATE_NOTES_KEY, JSON.stringify(singleDateNotes));
+  }, [singleDateNotes]);
 
   const setNote = (text: string) => {
     setNotes((prev) => ({ ...prev, [monthKey]: text }));
@@ -107,6 +131,35 @@ export function useCalendarNotes(year: number, month: number) {
     });
   };
 
+  const saveSingleDateNote = (day: CalendarDay, text: string) => {
+    const dateStr = `${day.year}-${day.month}-${day.date}`;
+    setSingleDateNotes((prev) => ({
+      ...prev,
+      [dateStr]: {
+        date: dateStr,
+        text,
+        createdAt: Date.now(),
+      },
+    }));
+  };
+
+  const deleteSingleDateNote = (dateKey: string) => {
+    setSingleDateNotes((prev) => {
+      const { [dateKey]: _, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  const getSingleDateNote = (day: CalendarDay): SingleDateNote | undefined => {
+    const dateStr = `${day.year}-${day.month}-${day.date}`;
+    return singleDateNotes[dateStr];
+  };
+
+  const hasSingleDateNote = (day: CalendarDay): boolean => {
+    const dateStr = `${day.year}-${day.month}-${day.date}`;
+    return dateStr in singleDateNotes;
+  };
+
   return {
     currentNote,
     setNote,
@@ -115,5 +168,10 @@ export function useCalendarNotes(year: number, month: number) {
     deleteRangeNote,
     getRangeNotesForMonth,
     hasRangeNoteOnDay,
+    singleDateNotes,
+    saveSingleDateNote,
+    deleteSingleDateNote,
+    getSingleDateNote,
+    hasSingleDateNote,
   };
 }

@@ -12,11 +12,14 @@ interface CalendarNotesProps {
   rangeStart?: CalendarDay | null;
   rangeEnd?: CalendarDay | null;
   onSaveRangeNote?: (text: string) => void;
+  onSaveSingleDateNote?: (text: string) => void;
 }
 
-const CalendarNotes = ({ month, note, onNoteChange, rangeSummary, rangeStart, rangeEnd, onSaveRangeNote }: CalendarNotesProps) => {
+const CalendarNotes = ({ month, note, onNoteChange, rangeSummary, rangeStart, rangeEnd, onSaveRangeNote, onSaveSingleDateNote }: CalendarNotesProps) => {
   const [rangeNoteText, setRangeNoteText] = useState("");
   const [showRangeNoteForm, setShowRangeNoteForm] = useState(false);
+  const [singleDateNoteText, setSingleDateNoteText] = useState("");
+  const [showSingleDateForm, setShowSingleDateForm] = useState(false);
 
   const handleSaveRangeNote = () => {
     if (rangeNoteText.trim() && onSaveRangeNote) {
@@ -25,7 +28,17 @@ const CalendarNotes = ({ month, note, onNoteChange, rangeSummary, rangeStart, ra
       setShowRangeNoteForm(false);
     }
   };
+
+  const handleSaveSingleDateNote = () => {
+    if (singleDateNoteText.trim() && onSaveSingleDateNote) {
+      onSaveSingleDateNote(singleDateNoteText);
+      setSingleDateNoteText("");
+      setShowSingleDateForm(false);
+    }
+  };
+
   const hasRangeSelected = rangeStart && rangeEnd;
+  const hasSingleDateSelected = rangeStart && !rangeEnd;
 
   return (
     <div className="w-full md:w-48 lg:w-56 flex flex-col">
@@ -39,6 +52,49 @@ const CalendarNotes = ({ month, note, onNoteChange, rangeSummary, rangeStart, ra
       {rangeSummary && (
         <div className="mb-4 px-3 py-2 rounded-lg bg-gradient-to-r from-primary/15 to-primary/5 text-xs text-primary font-semibold backdrop-blur border border-primary/20 shadow-sm">
           📍 {rangeSummary}
+        </div>
+      )}
+
+      {hasSingleDateSelected && !showSingleDateForm && (
+        <Button
+          onClick={() => setShowSingleDateForm(true)}
+          size="sm"
+          variant="outline"
+          className="mb-4 w-full text-xs h-8"
+        >
+          Add Single Date Note
+        </Button>
+      )}
+
+      {showSingleDateForm && hasSingleDateSelected && (
+        <div className="mb-4 flex flex-col gap-2 p-3 rounded-lg border border-blue-500/30 bg-blue-500/5">
+          <textarea
+            value={singleDateNoteText}
+            onChange={(e) => setSingleDateNoteText(e.target.value)}
+            placeholder="Add a note for this single date..."
+            className="w-full min-h-[80px] resize-none bg-transparent text-xs text-foreground placeholder:text-muted-foreground/50 focus:outline-none rounded p-2 border border-blue-500/20 focus:border-blue-500/50"
+          />
+          <div className="flex gap-2">
+            <Button
+              onClick={handleSaveSingleDateNote}
+              size="sm"
+              className="text-xs h-7 flex-1 bg-blue-500 hover:bg-blue-600"
+              disabled={!singleDateNoteText.trim()}
+            >
+              Save Date Note
+            </Button>
+            <Button
+              onClick={() => {
+                setShowSingleDateForm(false);
+                setSingleDateNoteText("");
+              }}
+              size="sm"
+              variant="ghost"
+              className="text-xs h-7"
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       )}
 
